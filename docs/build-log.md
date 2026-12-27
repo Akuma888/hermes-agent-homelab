@@ -48,3 +48,4 @@ Telegram chosen as the first surface (email considered and deferred). Bot create
 - Tailscale was installed but offline on an old version; updated Dec. 27, 2026 (installer hash verified, service auto-start), sign-in pending.
 - Windows Update active hours were found set backwards (9 PM–6 AM, allowing daytime update restarts); corrected to 6 AM–midnight and verified by read-back on host Dec. 27, 2026.
 - Only ~2.8 GB RAM free with a browser resident — local-model seat waits for steady-state measurement.
+- Obsidian vault sync set up Dec. 27, 2026: two-way laptop↔NAS sync via Synology Drive, on-demand sync off (files fully local for container reads), dotfiles excluded so app settings stay per-device, both directions tested (NAS-side edit arrived in 6 seconds), starts at sign-in. Container mount pending.
