@@ -45,6 +45,6 @@ Telegram chosen as the first surface (email considered and deferred). Bot create
 ## 8. Post-launch findings
 
 - Laptop was on Wi-Fi at a different DHCP address than expected; Ethernet cable was plugged in but the adapter showed no link. Resolved same day (Dec. 27, 2026): Ethernet link came up, laptop wired with Wi-Fi offline, and a DHCP reservation for the wired interface was set and verified in the router's reserved-addresses list. (The address the plan had assumed for the laptop in fact belonged to another device on the LAN.)
-- Tailscale was installed but offline on an old version; update + sign-in pending.
-- Windows Update active hours were found set backwards (9 PM–6 AM, allowing daytime update restarts); correction to 6 AM–midnight identified, verification pending.
+- Tailscale was installed but offline on an old version; updated Dec. 27, 2026 (installer hash verified, service auto-start), sign-in pending.
+- Windows Update active hours were found set backwards (9 PM–6 AM, allowing daytime update restarts); corrected to 6 AM–midnight and verified by read-back on host Dec. 27, 2026.
 - Only ~2.8 GB RAM free with a browser resident — local-model seat waits for steady-state measurement.

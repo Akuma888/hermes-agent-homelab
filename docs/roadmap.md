@@ -2,7 +2,7 @@
 
 Remaining build steps, in order:
 
-1. **Host hardening finish:** ~~MyASUS battery charge cap at 80%~~ (done Dec. 27, 2026), ~~DHCP reservation~~ (done Dec. 27, 2026 — wired Ethernet link up, reservation set and verified in the router), Windows Update active hours 6 AM–midnight (verification pending).
+1. **Host hardening finish:** ~~MyASUS battery charge cap at 80%~~ (done Dec. 27, 2026), ~~DHCP reservation~~ (done Dec. 27, 2026 — wired Ethernet link up, reservation set and verified in the router), ~~Windows Update active hours 6 AM–midnight~~ (done Dec. 27, 2026 — set and read back on host).
 2. **Second brain:** Obsidian vault on the Synology NAS, synced with Synology Drive (no paid Obsidian Sync), pointed at the agent as long-term memory.
 3. **Private access:** Tailscale updated and signed in on laptop + phone; agent reachable tailnet-only, never port-forwarded.
 4. **Local model seat:** Ollama on the RTX 2070 (7–8B class models) registered with the agent for offline/zero-marginal-cost work, gated on RAM headroom measurement.

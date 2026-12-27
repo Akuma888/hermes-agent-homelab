@@ -55,7 +55,7 @@ docker compose restart          # restart gateway
 # NEVER: docker compose down -v  (deletes the volume: keys, config, database)
 ```
 
-Known limitation: Docker Desktop starts on sign-in, not at boot, so after a Windows restart the agent stays down until sign-in. Windows Update active hours are being moved to 6 AM–midnight to keep update restarts overnight (see the roadmap; verification pending).
+Known limitation: Docker Desktop starts on sign-in, not at boot, so after a Windows restart the agent stays down until sign-in. Windows Update active hours are set to 6 AM–midnight (verified on host Dec. 27, 2026) to keep update restarts overnight.
 
 ## Skills demonstrated
 
