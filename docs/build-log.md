@@ -1,0 +1,50 @@
+# Build Log — December 27, 2026
+
+One-morning build, roughly 8:00–10:00 AM CT, including church. Recorded honestly, failures included, because the corrections are the engineering.
+
+## 1. Host selection
+
+Options considered: Synology NAS as host, buying a mini PC, or an always-on Asus ROG Strix G512LW laptop already owned. Chose the laptop: zero purchase, discrete GPU (RTX 2070 8 GB) for a future local-model seat, NAS stays in its file/backup role.
+
+Inventory corrected the plan twice: the laptop runs **Windows 10 Home** (plan assumed 11) with **192 GB free** (plan assumed ~213 GB), 15.8 GB usable RAM, i7-10870H. 16 GB RAM shared by Windows + agent + future local model is the top risk; a DDR4-3200 SO-DIMM upgrade was researched but not bought.
+
+## 2. Host prep
+
+- Power: AC sleep/hibernate timeouts set to never; lid-close set to do nothing.
+- Virtualization scare: `VirtualizationFirmwareEnabled` reported False, initially diagnosed as VT-x off in BIOS. Wrong — a hypervisor was already running, making that flag a known false negative. `HypervisorPresent` after reboot returned True. No BIOS change needed. Lesson: verify with a discriminator test before acting on a single flag.
+- WSL2: first `wsl --install -d Ubuntu` only enabled Windows features; after reboot no distro existed. Rerunning the install provisioned Ubuntu 2 successfully.
+- Docker Desktop 4.103.0 installed via winget (hash-verified); Engine 29.10.2, Compose v5.8.1, hello-world verified. A pending post-install reboot was cleared before setup.
+
+## 3. Staging the agent
+
+Pulled `nousresearch/hermes-agent:stable` (5.9 GB on disk; first pull was cut off mid-download and resumed reusing completed layers at ~2 MB/s). Wrote the Compose file, validated with `docker compose config`, created no container yet.
+
+**Correction that mattered:** the first Compose draft bind-mounted a Windows folder for agent data. Review caught that Hermes' SQLite `state.db` runs in WAL mode and Windows bind mounts (9p/drvfs across the Docker VM boundary) can silently corrupt WAL databases while still passing integrity checks. Switched to a named volume before first run, when there was nothing to migrate. Added `shm_size: 2gb` for browser tooling.
+
+## 4. Inference provider and cost control
+
+Chose Nous Portal **Free plan + $10 pay-as-you-go top-up** over a $20/month subscription: measure real burn rate first, consolidate later only if it earns it. Created an API key with a **$10/month hard spend limit**.
+
+Billing subtlety worth knowing: Portal OAuth sign-in spends plan included usage (zero-priced models only on Free), while API keys and top-up credits are the pay-as-you-go route. Setup used the own-key route; usage reporting later confirmed top-up credits being drawn ($9.99 remaining after first tests).
+
+## 5. Model selection
+
+From the live catalog with per-million-token pricing: rejected frontier models at $8–$20 input (would drain a $10 test budget in a few agent loops) and chat-tuned Hermes-4 models (documented as weak at tool-calling loops). Selected **google/gemini-3.8-flash** ($0.83/$4.12) — strong tool calling, ~1M context, cheap. Reasoning effort: medium. Tool Gateway: web search + browser automation on; image/video/speech off to protect budget. Telemetry off.
+
+## 6. Messaging surface
+
+Telegram chosen as the first surface (email considered and deferred). Bot created via BotFather; token entered by hand into the gateway wizard only. **Allowlist restricted to one numeric user ID** — leaving it empty would mean open access for anyone who finds the bot, and the agent has terminal access. Home channel set for scheduled-job delivery.
+
+## 7. Verification
+
+- Gateway container started; Telegram test message answered 9:55 AM CT.
+- Web-search test (live weather query) passed, proving tool routing, not just chat.
+- `/usage`: 5 API calls, ~82K tokens (mostly prompt-cached), **$9.99 of $10 credits remaining**.
+- Health check: 523 MiB of 4 GiB memory limit, 0 restarts, no errors in 500 log lines.
+
+## 8. Post-launch findings
+
+- Laptop was on Wi-Fi at a different DHCP address than expected; Ethernet cable was plugged in but the adapter showed no link — under diagnosis (port/adapter/cable). An always-on host gets a DHCP reservation once the interface is settled.
+- Tailscale was installed but offline on an old version; update + sign-in pending.
+- Windows Update active hours were found set backwards (9 PM–6 AM, allowing daytime update restarts); correction to 6 AM–midnight identified, verification pending.
+- Only ~2.8 GB RAM free with a browser resident — local-model seat waits for steady-state measurement.

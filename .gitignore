@@ -1,0 +1,10 @@
+# Never commit agent state or secrets
+.env
+*.env
+auth.json
+config.yaml
+state.db*
+data/
+backups/
+*.tar
+*.tar.gz
