@@ -45,7 +45,8 @@ Telegram chosen as the first surface (email considered and deferred). Bot create
 ## 8. Post-launch findings
 
 - Laptop was on Wi-Fi at a different DHCP address than expected; Ethernet cable was plugged in but the adapter showed no link. Resolved same day (Dec. 27, 2026): Ethernet link came up, laptop wired with Wi-Fi offline, and a DHCP reservation for the wired interface was set and verified in the router's reserved-addresses list. (The address the plan had assumed for the laptop in fact belonged to another device on the LAN.)
-- Tailscale was installed but offline on an old version; updated Dec. 27, 2026 (installer hash verified, service auto-start), sign-in pending.
+- Tailscale was installed but offline on an old version; updated Dec. 27, 2026 (installer hash verified, service auto-start), laptop signed in Dec. 27, 2026, phone pending.
 - Windows Update active hours were found set backwards (9 PM–6 AM, allowing daytime update restarts); corrected to 6 AM–midnight and verified by read-back on host Dec. 27, 2026.
 - Only ~2.8 GB RAM free with a browser resident — local-model seat waits for steady-state measurement.
-- Obsidian vault sync set up Dec. 27, 2026: two-way laptop↔NAS sync via Synology Drive, on-demand sync off (files fully local for container reads), dotfiles excluded so app settings stay per-device, both directions tested (NAS-side edit arrived in 6 seconds), starts at sign-in. Container mount pending.
+- Obsidian vault sync set up Dec. 27, 2026: two-way laptop↔NAS sync via Synology Drive, on-demand sync off (files fully local for container reads), dotfiles excluded so app settings stay per-device, both directions tested (NAS-side edit arrived in 6 seconds), starts at sign-in. Container mount completed read-write at `/vault` Dec. 27, 2026; agent-written test note hash-identical across laptop/NAS copies, no write errors.
+- Container restart-persistence test passed Dec. 27, 2026; full host reboot untested (Docker Desktop starts at sign-in caveat stands). Next: daily local `hermes-data` volume backup + restore test into a separate volume, before the local-model seat; nothing syncs to the NAS.
