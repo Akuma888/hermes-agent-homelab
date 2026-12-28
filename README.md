@@ -55,7 +55,7 @@ docker compose restart          # restart gateway
 # NEVER: docker compose down -v  (deletes the volume: keys, config, database)
 ```
 
-Known limitation: Docker Desktop AutoStart is enabled (found off and turned on Dec. 27, 2026) but it starts on sign-in, not at boot, so after a Windows restart the agent stays down until sign-in; full reboot test pending. Windows Update active hours are set to 6 AM–midnight (verified on host Dec. 27, 2026) to keep update restarts overnight.
+Known limitation: Docker Desktop AutoStart is enabled (found off and turned on Dec. 27, 2026) but it starts on sign-in, not at boot, so after a Windows restart the agent stays down until sign-in; full reboot test passed Dec. 27, 2026 (everything returned after sign-in; auto sign-in deliberately off). Planned Windows restarts should `docker compose stop` first; the agent's write-safe-root is not a hard boundary. Windows Update active hours are set to 6 AM–midnight (verified on host Dec. 27, 2026) to keep update restarts overnight.
 
 ## Skills demonstrated
 
