@@ -24,7 +24,7 @@ An always-on [Hermes Agent](https://hermesagent.com/docs/) running in Docker on 
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     phone["Phone"]
     tg["Telegram<br/>single-user bot"]
     api["Hosted model API<br/>Gemini 3.8 Flash, spend-capped"]
@@ -33,24 +33,24 @@ flowchart LR
         agent["Hermes Agent container<br/>4 GB limit, loopback port only"]
         vol[("Named volume<br/>config, keys, SQLite")]
         vault["Obsidian vault<br/>bind mount, read-write"]
-        job["Daily backup task<br/>archive, verify, encrypt"]
         ollama["Ollama + Qwen3.5-4B<br/>manual tests only"]
+        job["Daily backup task<br/>archive, verify, encrypt"]
     end
 
     subgraph nas["Home NAS"]
-        notes["Synced vault copy"]
         enc[("age-encrypted backups<br/>30 days")]
+        notes["Synced vault copy"]
     end
 
     phone --> tg
-    agent --> tg
-    agent --> api
+    phone -. "private overlay network" .-> host
+    tg <-- "agent polls" --> agent
+    api <--> agent
     agent --- vol
     agent --- vault
-    vault <-- "two-way sync" --> notes
-    vol --> job --> enc
     agent -. "manual only" .-> ollama
-    phone -. "private overlay network, host access" .-> host
+    vol --> job --> enc
+    vault <-- "two-way sync" --> notes
 ```
 
 The agent polls Telegram, so every connection it makes is outbound. Nothing is port-forwarded. More detail: [docs/architecture.md](docs/architecture.md).
@@ -154,19 +154,18 @@ Never run `docker compose down -v`. It deletes the volume holding the agent's ke
 I direct a standing team of AI agents and hold final approval. The agents research and execute within written standing rules. This build was one of their projects, so the work here is directed and approved by me, not produced by me unaided.
 
 ```mermaid
-flowchart LR
+flowchart TB
     director["Brandon<br/>director, final approver"]
-    team["Agents<br/>Muse: Bramble, Milo, Ziggy<br/>Claude, Gemini, ChatGPT, Perplexity"]
     record[("Shared folder<br/>taskings, filings, verdicts")]
-    gate{"Approval gate"}
+    team["Agents<br/>Muse: Bramble, Milo, Ziggy<br/>Claude, Gemini, ChatGPT, Perplexity"]
+    gate{"Brandon<br/>approves?"}
     out["Spending, deletions,<br/>outside contact, publishing"]
 
     director -- "taskings" --> record
     record -- "claim" --> team
     team -- "file findings" --> record
     record -- "review" --> gate
-    director --> gate
-    gate --> out
+    gate -- "yes" --> out
 ```
 
 | Practice | How it works |
