@@ -64,7 +64,7 @@ The agent polls Telegram, so every connection it makes is outbound. Nothing is p
 |---|---|---|
 | Chat from anywhere | Telegram bot, allowlisted to one user | Live chat and web-search tasks |
 | Durable agent state | Docker named volume | Container recreated and host rebooted; same data, databases passed integrity checks |
-| Notes as memory | Vault mounted into the container, two-way NAS sync | Agent-written note matched by SHA-256 on laptop and NAS |
+| Notes as memory | Vault mounted into the container, two-way NAS sync | Agent-written note matched by SHA-256 on laptop and NAS; sync to and from the phone confirmed |
 | Encrypted backups | Daily task, `age` encryption, copies on the NAS and off-site | Full restores from both the NAS copy and the cloud copy |
 | Remote host access | Tailscale, unattended mode | Phone reached over home Wi-Fi and mobile data |
 | Cost control | Pay-as-you-go API key with a hard monthly cap | About $0.01 spent across the first verification tests |
@@ -141,7 +141,7 @@ Never run `docker compose down -v`. It deletes the volume holding the agent's ke
 - [ ] RAM upgrade, then retest the local model with thinking on, starting with vault writes
 - [x] Off-site copy of the encrypted backups, with a tested restore
 - [ ] Pin the container image by digest in Compose
-- [ ] Vault seeding with structured notes
+- [x] Vault seeded with structured notes, an index and written rules for agents
 - [ ] Monitoring and alerting for failed backups and agent downtime
 - [ ] Cost review after a month of real use
 

@@ -33,7 +33,7 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 - Added `age` encryption, a scoped NAS account and 30-day retention.
 - Restarted the container, then rebooted the host. Everything returned after sign-in.
 
-## December 28: local model and review
+## December 28: local model, recovery and notes
 
 - The first unattended backup succeeded, both locally and on the NAS.
 - Tested a local model, rejected it as primary and as a fallback, and restored the hosted model. See the [experiment](local-model-experiment.md).
@@ -42,6 +42,9 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 - An off-site restore drill exposed a missing private key. Replaced the pair and proved both saved copies before switching. See [what the restore tests caught](backups-and-restore.md#what-the-restore-tests-caught).
 - Downloaded the off-site copy and restored it in full.
 - Archives grew from 21 MB to 89 MB after the agent downloaded a speech model. Left the model cache out, which brought them back to about 22 MB.
+- Seeded the vault with curated notes, an index, a change log and a schema page that sets the rules agents follow.
+- Built a color-coded graph and a canvas dashboard for the vault. Hashes confirmed that no note text changed.
+- Compared the phone's notes with the synced copies and found two that had never left the phone. Uploaded them, then confirmed that a new file reached the phone.
 
 ## Corrections
 
@@ -54,6 +57,8 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 | The agent could write to the vault | Its write restriction blocked the file tool, and it got around the block | Vault added to the allowed paths; restriction no longer treated as a boundary |
 | The encrypted backups could be opened | The saved private key didn't match the public key | New backup with the right key, then a passed restore |
 | The private key was safely saved | The saved note held only the public key | New key pair; each saved copy tested before use |
+| Every note had synced | Two were only on the phone, including the rules page | Uploaded, then sync checked in both directions |
+| Every filename had copied correctly | Dashes in three were garbled, which broke the links to them | Renamed with approval; note text matched by hash |
 | The API server was off | The image turns it on | Kept internal to the container and documented |
 | Speech features were off | Voice messages were transcribed and a spoken reply was generated, using outside services | Documentation corrected |
 | The host ran Windows 10 | It runs Windows 11 Home (build 26300) | Documentation corrected |
