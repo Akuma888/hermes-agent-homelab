@@ -2,7 +2,7 @@
 
 A self-hosted AI agent running 24/7 on repurposed hardware, built and documented as a platform-engineering exercise: containerized deployment, cost-capped inference, hardened messaging surface, and an honest build log including what broke.
 
-**Status:** Build complete December 27, 2026; live since that morning. Local model: Qwen3.5-4B settled pick (Dec. 28, 2026), Ollama step reopened; install pending. Telegram gateway verified end to end, web-search tooling verified, ~$0.01 inference spend across first test exchanges against a $10/month hard cap.
+**Status:** Build complete December 27, 2026; live since that morning. Local model: Qwen3.5-4B settled pick (Dec. 28, 2026), Ollama step closed Dec. 28, 2026: installed and tested (100% GPU, ~6.3 GiB, 57 tok/s, tool tests 6/6 thinking-on); Gemini restored as main model after a vault-write failure thinking-off, no automatic local fallback. Telegram gateway verified end to end, web-search tooling verified, ~$0.01 inference spend across first test exchanges against a $10/month hard cap.
 
 ## Architecture
 
@@ -18,7 +18,7 @@ Telegram (allowlisted to one user ID)
 │  │ hermes container (gateway run)        │  │
 │  │ image: nousresearch/hermes-agent      │  │
 │  │ mem_limit 4G · shm 2gb                │  │
-│  │ 127.0.0.1:8642 only (API server off)  │  │
+│  │ 127.0.0.1:8642 only (API server on, container-internal only — corrected Dec. 28, 2026)  │  │
 │  │ volume: hermes-data -> /opt/data      │  │
 │  └───────────────────────────────────────┘  │
 └─────────────────────────────────────────────┘
@@ -35,7 +35,7 @@ Nous Portal (Free plan + pay-as-you-go credits)
 - **Test alongside, don't consolidate.** The agent runs next to an existing AI stack on a $10 pay-as-you-go budget with a hard monthly spend limit on the API key, so real burn rate is measured before any subscription commitment.
 - **Model chosen on cost/tool-calling tradeoff.** Gemini 3.8 Flash ($0.83/$4.12 per M tokens at selection time) over frontier models 5–25× the price; chat-tuned models explicitly avoided because they are weak at agent tool loops. Model is switchable at runtime.
 - **Named volume, not a bind mount.** Hermes keeps sessions in SQLite WAL mode; Windows bind mounts cross the Docker VM boundary (9p/drvfs) and can silently corrupt a WAL database. Data lives on a Docker named volume; backups are tar exports.
-- **Least-privilege surface.** Telegram allowlist restricted to a single numeric user ID; gateway port bound to localhost only; API server left disabled; image/video/speech tools disabled to protect the test budget; telemetry off.
+- **Least-privilege surface.** Telegram allowlist restricted to a single numeric user ID; gateway port bound to localhost only; API server on but container-internal only, not exposed (earlier "off" reports corrected Dec. 28, 2026); image/video/speech tools disabled to protect the test budget; telemetry off.
 - **Secrets never transit chat.** API keys and bot tokens were entered by hand into setup wizards only and live in the container volume.
 
 ## Repository contents

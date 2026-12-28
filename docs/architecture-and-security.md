@@ -7,7 +7,7 @@ An always-on agent with shell/tool access is a high-value target and a high-blas
 ## Controls in place
 
 - **Single-user allowlist.** The Telegram gateway answers exactly one numeric user ID. Everyone else is ignored. This is the primary access control; the bot username is not treated as a secret.
-- **No inbound network exposure.** The only published port binds `127.0.0.1`. The agent API server is disabled. No router port-forwarding. Remote access is planned via Tailscale (tailnet-only) rather than any public endpoint.
+- **No inbound network exposure.** The only published port binds `127.0.0.1`. The agent API server is on but container-internal only and not exposed (corrected Dec. 28, 2026; earlier "disabled" reports retired). No router port-forwarding. Remote access is via Tailscale (tailnet-only) rather than any public endpoint.
 - **Hard spend cap.** The inference API key carries a $10/month limit, bounding the cost of a runaway loop or a successful prompt-injection that tries to burn tokens.
 - **Tool minimization.** Web search and browser automation enabled; image, video, and speech generation disabled. Fewer tools, smaller blast radius, lower burn.
 - **Secrets handling.** Keys and tokens were entered manually into setup wizards, never pasted into chat or committed to source control. They live only in the Docker named volume. This repository contains no credentials, user IDs, or network addresses.
