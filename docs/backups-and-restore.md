@@ -59,7 +59,11 @@ The off-site test used a file downloaded from the cloud provider, not the copy o
 
 A backup job can report success for months while producing files nobody can open.
 
-**A missing key.** A day later, the off-site test couldn't start because I couldn't find the private key. The note I had saved held only the public one. The unencrypted local archives were unaffected, but no encrypted copy could be opened. I made a new key pair and changed the process:
+**A missing key, caught by a drill.** The backup job was reporting success for all three copies. I ran a restore test on the off-site copy anyway, and it stopped at the first step: the private key wasn't where I thought it was. The note I had saved held only the public key. In a real disaster, every encrypted copy would have been useless.
+
+Because it was a drill, the live system and local archives were intact and no agent data was lost. I replaced the key pair and added a rule: a new key isn't used until every saved copy has unlocked a test file. I then restored the off-site copy in full: 685 files and 7 of 7 databases.
+
+The process for a new key:
 
 1. Save the private key in two separate places.
 2. Unlock a test file using each saved copy.

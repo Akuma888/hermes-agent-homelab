@@ -39,7 +39,7 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 - Tested a local model, rejected it as primary and as a fallback, and restored the hosted model. See the [experiment](local-model-experiment.md).
 - Found the agent's API server running and corrected the record. See [security](security.md#correction-the-api-server-was-on).
 - Added an encrypted off-site copy, kept for 7 days.
-- Couldn't find the backup private key, so I made a new pair and tested both saved copies before switching to it. See [what the restore tests caught](backups-and-restore.md#what-the-restore-tests-caught).
+- An off-site restore drill exposed a missing private key. Replaced the pair and proved both saved copies before switching. See [what the restore tests caught](backups-and-restore.md#what-the-restore-tests-caught).
 - Downloaded the off-site copy and restored it in full.
 - Archives grew from 21 MB to 89 MB after the agent downloaded a speech model. Left the model cache out, which brought them back to about 22 MB.
 
