@@ -1,0 +1,15 @@
+# Local model used in docs/local-model-experiment.md. Manual tests only.
+# Build: ollama create hermes-qwen -f Modelfile.example
+FROM qwen3.5:4b
+
+# Just above the agent's 64,000-token minimum.
+PARAMETER num_ctx 65536
+PARAMETER temperature 0.7
+
+# Server options used, set as user environment variables:
+#   OLLAMA_KV_CACHE_TYPE=q8_0
+#   OLLAMA_FLASH_ATTENTION=1
+#   OLLAMA_KEEP_ALIVE=30m
+#   OLLAMA_MAX_LOADED_MODELS=1
+#   OLLAMA_NUM_PARALLEL=1
+# OLLAMA_HOST is left at its default, 127.0.0.1.

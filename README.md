@@ -1,62 +1,194 @@
-# Self-Hosted Hermes Agent — Home Lab Platform
+<div align="center">
 
-A self-hosted AI agent running 24/7 on repurposed hardware, built and documented as a platform-engineering exercise: containerized deployment, cost-capped inference, hardened messaging surface, and an honest build log including what broke.
+# Hermes Agent Homelab
 
-**Status:** Build complete December 27, 2026; live since that morning. Local model: Qwen3.5-4B settled pick (Dec. 28, 2026), Ollama step closed Dec. 28, 2026: installed and tested (100% GPU, ~6.3 GiB, 57 tok/s, tool tests 6/6 thinking-on); Gemini restored as main model after a vault-write failure thinking-off, no automatic local fallback. Telegram gateway verified end to end, web-search tooling verified, ~$0.01 inference spend across first test exchanges against a $10/month hard cap.
+**A self-hosted AI agent on repurposed hardware: no inbound exposure, capped spend, encrypted backups and tested restores.**
+
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Tailscale](https://img.shields.io/badge/Tailscale-private_access-242424?logo=tailscale&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-tested,_manual_only-000000?logo=ollama&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-single--user_bot-26A5E4?logo=telegram&logoColor=white)
+![Obsidian](https://img.shields.io/badge/Obsidian-notes_vault-7C3AED?logo=obsidian&logoColor=white)
+![age](https://img.shields.io/badge/age-encrypted_backups-2E7D32)
+![Status](https://img.shields.io/badge/status-operational-2E7D32)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+[Architecture](docs/architecture.md) · [Security](docs/security.md) · [Backups and restore](docs/backups-and-restore.md) · [Local model experiment](docs/local-model-experiment.md) · [Build log](docs/build-log.md)
+
+</div>
+
+## What this is
+
+An always-on [Hermes Agent](https://hermesagent.com/docs/) running in Docker on a gaming laptop I already owned, reached from my phone through a Telegram bot that answers only me. It can search the web, use a browser, and read and write an Obsidian notes vault that syncs to a home NAS. The interesting part is the engineering around the agent: storage that survives restarts, encrypted backups with tested restores, a hard spend cap, and an honest record of what failed.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    phone["Phone"]
+    tg["Telegram<br/>single-user bot"]
+    api["Hosted model API<br/>Gemini 3.8 Flash, spend-capped"]
+
+    subgraph host["Always-on laptop (Windows 11, Docker Desktop)"]
+        agent["Hermes Agent container<br/>4 GB limit, loopback port only"]
+        vol[("Named volume<br/>config, keys, SQLite")]
+        vault["Obsidian vault<br/>bind mount, read-write"]
+        job["Daily backup task<br/>archive, verify, encrypt"]
+        ollama["Ollama + Qwen3.5-4B<br/>manual tests only"]
+    end
+
+    subgraph nas["Home NAS"]
+        notes["Synced vault copy"]
+        enc[("age-encrypted backups<br/>30 days")]
+    end
+
+    phone --> tg
+    agent --> tg
+    agent --> api
+    agent --- vol
+    agent --- vault
+    vault <-- "two-way sync" --> notes
+    vol --> job --> enc
+    agent -. "manual only" .-> ollama
+    phone -. "private overlay network, host access" .-> host
 ```
-Telegram (allowlisted to one user ID)
-        │
-        ▼
-┌─────────────────────────────────────────────┐
-│  Asus ROG Strix G512LW (always-on host)     │
-│  Windows 10 · WSL2 · Docker Desktop         │
-│                                             │
-│  ┌───────────────────────────────────────┐  │
-│  │ hermes container (gateway run)        │  │
-│  │ image: nousresearch/hermes-agent      │  │
-│  │ mem_limit 4G · shm 2gb                │  │
-│  │ 127.0.0.1:8642 only (API server on, container-internal only — corrected Dec. 28, 2026)  │  │
-│  │ volume: hermes-data -> /opt/data      │  │
-│  └───────────────────────────────────────┘  │
-└─────────────────────────────────────────────┘
-        │
-        ▼
-Nous Portal (Free plan + pay-as-you-go credits)
-  model: google/gemini-3.8-flash, reasoning: medium
-  tools: web search & extract, browser automation
-```
 
-## Design decisions
+The agent polls Telegram, so every connection it makes is outbound. Nothing is port-forwarded. More detail: [docs/architecture.md](docs/architecture.md).
 
-- **Repurposed hardware, no purchase.** A 2020 gaming laptop (i7-10870H, 16 GB RAM, RTX 2070 8 GB) became the always-on host instead of buying a mini PC or hosting on the NAS. The NAS stays file/backup duty.
-- **Test alongside, don't consolidate.** The agent runs next to an existing AI stack on a $10 pay-as-you-go budget with a hard monthly spend limit on the API key, so real burn rate is measured before any subscription commitment.
-- **Model chosen on cost/tool-calling tradeoff.** Gemini 3.8 Flash ($0.83/$4.12 per M tokens at selection time) over frontier models 5–25× the price; chat-tuned models explicitly avoided because they are weak at agent tool loops. Model is switchable at runtime.
-- **Named volume, not a bind mount.** Hermes keeps sessions in SQLite WAL mode; Windows bind mounts cross the Docker VM boundary (9p/drvfs) and can silently corrupt a WAL database. Data lives on a Docker named volume; backups are tar exports.
-- **Least-privilege surface.** Telegram allowlist restricted to a single numeric user ID; gateway port bound to localhost only; API server on but container-internal only, not exposed (earlier "off" reports corrected Dec. 28, 2026); image/video/speech tools disabled to protect the test budget; telemetry off.
-- **Secrets never transit chat.** API keys and bot tokens were entered by hand into setup wizards only and live in the container volume.
+## Highlights
 
-## Repository contents
+| Capability | Implementation | Verified how |
+|---|---|---|
+| Chat from anywhere | Telegram bot, allowlisted to one user | Live chat and web-search tasks |
+| Durable agent state | Docker named volume | Container recreated and host rebooted; same data, databases passed integrity checks |
+| Notes as memory | Vault mounted into the container, two-way NAS sync | Agent-written note matched by SHA-256 on laptop and NAS |
+| Encrypted backups | Daily task, `age` encryption, least-privilege NAS account | First unattended run succeeded; full restore from the encrypted copy |
+| Remote host access | Tailscale, unattended mode | Phone reached over home Wi-Fi and mobile data |
+| Cost control | Pay-as-you-go API key with a hard monthly cap | About $0.01 spent across the first verification tests |
+| Local inference | Ollama with a 4B model, fully on the GPU | Benchmarked, then rejected for production use on evidence |
 
-- [`docker-compose.yml`](docker-compose.yml) — the exact deployment definition (no secrets; configuration lives in the volume).
-- [`docs/build-log.md`](docs/build-log.md) — step-by-step build record, including failures and corrections.
-- [`docs/architecture-and-security.md`](docs/architecture-and-security.md) — threat model, hardening choices, known limitations.
-- [`docs/roadmap.md`](docs/roadmap.md) — remaining work: Obsidian second brain, Tailscale-only access, local Ollama model seat, backup schedule.
+## Measured results
 
-## Operations quick reference
+| Area | Measurement |
+|---|---|
+| Local model output | 57 tokens/s |
+| Local model prompt processing | 1,560 tokens/s on a 24,638-token prompt |
+| Local model GPU use | 100% on GPU; about 6.3 GiB of 8 GiB in use, desktop included |
+| Standalone tool-call tests | 6 of 6 with thinking on; 11 of 12 with thinking off |
+| Restore from local archive | 620 files, 5 of 5 databases passed integrity checks |
+| Restore from encrypted NAS copy | 622 files, 6 of 6 databases passed integrity checks |
+| Backup schedule | Daily at 3:30 AM; about 21 MB per archive; agent paused for 2 to 7 seconds |
+| Retention | 30 days in both places; the newest is always kept |
+
+Small samples from one machine, recorded December 27 and 28, 2026.
+
+## Engineering decisions
+
+**Named volume over a Windows bind mount.** The agent keeps its state in SQLite with write-ahead logging (WAL), which isn't safe across the file-sharing layer between Windows and Docker's VM. The tradeoff is that the files can't be browsed from Windows, so backups go through Docker. The Markdown vault carries no database, so it stays a bind mount.
+
+**Loopback-only Ollama.** Ollama listens on `127.0.0.1`, and the container reaches it through `host.docker.internal`. That avoided a firewall rule and LAN exposure. The tradeoff is that other machines at home can't use it.
+
+**No automatic fallback to the local model.** The local model saved a note to the wrong folder, skipped the read-back it was asked for, and reported success. I accept downtime during a provider outage, because a fallback that misreports success is worse. [Full write-up](docs/local-model-experiment.md).
+
+**Automatic sign-in stays off.** Docker Desktop starts at sign-in, so the agent stays down after a reboot until I sign in. The alternative would leave an unlocked session open to anyone holding the laptop.
+
+**Spend-capped API key.** A hard monthly limit bounds the cost of a runaway loop or a prompt injection that burns tokens. The tradeoff is that the agent stops when the cap is reached.
+
+## Security posture
+
+- One allowlisted Telegram user, and no inbound ports or port-forwarding
+- Published port bound to `127.0.0.1` only; the agent's API server stays inside the container
+- Secrets entered by hand and kept in the data volume, never in this repository
+- Off-host backups encrypted; the private key is stored offline, not on the host
+- NAS backup account limited to one folder over SMB, confirmed by testing that every other share refused it
+- Approval checks on for flagged commands; image, video and speech tools off; shared metrics off
+
+Threat model, standing rules and known limits: [docs/security.md](docs/security.md).
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| [`docker-compose.yml`](docker-compose.yml) | Deployment definition, sanitized and commented |
+| [`.env.example`](.env.example) | The one setting the Compose file needs |
+| [`Modelfile.example`](Modelfile.example) | Local model definition used in the experiment |
+| [`scripts/`](scripts) | Backup and decrypt scripts, sanitized |
+| [`docs/`](docs) | Architecture, security, backups, experiment and build log |
+
+<details>
+<summary><b>Run it yourself</b></summary>
+
+You need Docker Desktop, a model provider account and a Telegram bot token.
 
 ```powershell
-cd hermes-agent
-docker compose up -d            # start gateway
-docker compose logs -f hermes   # watch logs
-docker compose restart          # restart gateway
-# NEVER: docker compose down -v  (deletes the volume: keys, config, database)
+Copy-Item .env.example .env          # then set VAULT_PATH
+docker compose config                # validate
+docker compose run --rm hermes setup # interactive; enter secrets here only
+docker compose up -d
+docker compose logs -f hermes
 ```
 
-Known limitation: Docker Desktop AutoStart is enabled (found off and turned on Dec. 27, 2026) but it starts on sign-in, not at boot, so after a Windows restart the agent stays down until sign-in; full reboot test passed Dec. 27, 2026 (everything returned after sign-in; auto sign-in deliberately off). Planned Windows restarts should `docker compose stop` first; the agent's write-safe-root is not a hard boundary. Windows Update active hours are set to 6 AM–midnight (verified on host Dec. 27, 2026) to keep update restarts overnight.
+Never run `docker compose down -v`. It deletes the volume holding the agent's keys, configuration and databases.
 
-## Skills demonstrated
+</details>
 
-Docker / Docker Compose · WSL2 · container resource limits · SQLite WAL failure modes · API cost engineering and spend caps · Telegram bot gateway with allowlist access control · LLM tool-calling model selection · host power management for always-on service · technical documentation
+## Roadmap
+
+- [ ] RAM upgrade, then retest the local model with thinking on, starting with vault writes
+- [ ] Off-site copy of the encrypted backups
+- [ ] Pin the container image by digest in Compose
+- [ ] Vault seeding with structured notes
+- [ ] Monitoring and alerting for failed backups and agent downtime
+- [ ] Cost review after a month of real use
+
+## Resume bullets
+
+- Deployed a self-hosted AI agent with Docker Compose on repurposed hardware, using resource limits, loopback-only networking and named-volume storage chosen to avoid a known SQLite WAL corruption risk.
+- Built a daily backup pipeline in PowerShell with verification, `age` encryption, a least-privilege NAS account and 30-day retention; proved recovery by restoring 622 files and 6 databases from the encrypted copy.
+- Benchmarked a 4B local model on an 8 GB GPU (57 tokens/s, 65,536-token context) and rejected it for production after testing exposed a false success report.
+- Limited an internet-connected agent's exposure with a single-user allowlist, no inbound ports, a hard API spend cap and private overlay networking.
+- Documented the threat model, tradeoffs, corrections and untested areas in a public repository.
+
+## Multi-agent research team
+
+I direct a standing team of AI agents and hold final approval. The agents research and execute within written standing rules. This build was one of their projects, so the work here is directed and approved by me, not produced by me unaided.
+
+```mermaid
+flowchart LR
+    director["Brandon<br/>director, final approver"]
+    team["Agents<br/>Muse: Bramble, Milo, Ziggy<br/>Claude, Gemini, ChatGPT, Perplexity"]
+    record[("Shared folder<br/>taskings, filings, verdicts")]
+    gate{"Approval gate"}
+    out["Spending, deletions,<br/>outside contact, publishing"]
+
+    director -- "taskings" --> record
+    record -- "claim" --> team
+    team -- "file findings" --> record
+    record -- "review" --> gate
+    director --> gate
+    gate --> out
+```
+
+| Practice | How it works |
+|---|---|
+| Assigned lanes | Signed-in sources or open web and archives; hands-on machine work or planning and verification; repository and documentation upkeep |
+| Coordination | A shared folder is the system of record. Direct agent-to-agent channels handle delivery and acknowledgements. |
+| No duplicate work | Agents claim a task, checkpoint progress and file the result |
+| Evidence | Claims carry sources and a HIGH, MEDIUM or LOW confidence level; critical items get an independent second read |
+| Corrections | Logged openly, and retired claims are explicitly withdrawn |
+| Human approval | Required for all spending, deletions, external contact and anything published |
+
+**Where it's used**
+
+- **This build:** planning, hands-on execution, verification and documentation were split across agents. Claude ran approved commands on the host and helped write the scripts and docs, while Milo planned and verified. I made the decisions and entered every secret.
+- **Family history research:** a long-running program on family-tree and Mayflower lineage questions, run with numbered tasks, evidence packets and verdicts.
+
+---
+
+<div align="center">
+
+**Brandon Dewater** · Senior IT Specialist · U.S. Army veteran · CySA+, Security+, CEH
+
+Built December 2026. This is a homelab, not a production service. [MIT License](LICENSE)
+
+</div>

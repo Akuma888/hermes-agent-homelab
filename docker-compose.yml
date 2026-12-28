@@ -1,25 +1,36 @@
+# Hermes Agent: single-container deployment.
+# No secrets belong in this file. They are entered in the setup wizard and live in the data volume.
+#
+# WARNING: `docker compose down -v` deletes the data volume, including keys, config and databases.
+
 services:
   hermes:
+    # To pin an exact build, use nousresearch/hermes-agent@sha256:<digest> instead of the tag.
     image: nousresearch/hermes-agent:stable
     container_name: hermes
     restart: unless-stopped
     command: gateway run
-    mem_limit: 4g
-    shm_size: 2gb
+
     volumes:
-      # Named volume, NOT a Windows bind mount: Hermes' SQLite state.db runs
-      # in WAL mode, and bind mounts crossing the Docker Desktop VM boundary
-      # (9p/drvfs on Windows) can silently corrupt a WAL database.
+      # Named volume, NOT a Windows bind mount. The agent uses SQLite in WAL mode, which isn't
+      # safe across the file-sharing layer between Windows and Docker's VM.
       - hermes-data:/opt/data
+      # Plain Markdown notes, so a bind mount is fine here. Set VAULT_PATH in .env.
+      - ${VAULT_PATH:?Set VAULT_PATH in .env}:/vault
+
     ports:
-      # Localhost only. The Hermes API server is disabled by default and
-      # stays off; nothing here is reachable from the LAN or internet.
+      # Localhost only. The agent's API server listens inside the container and is not published:
+      # never set API_SERVER_HOST, and never change this to 0.0.0.0.
       - "127.0.0.1:8642:8642"
+
+    environment:
+      # Where the agent's file tools may write. A guardrail, not a security boundary.
+      HERMES_WRITE_SAFE_ROOT: "/opt/data:/vault"
+      OBSIDIAN_VAULT_PATH: "/vault"
+
+    mem_limit: 4g   # keeps the agent from starving the host
+    shm_size: 2gb   # browser tools need more than Docker's default
 
 volumes:
   hermes-data:
     name: hermes-data
-
-# WARNING: `docker compose down -v` deletes the hermes-data volume,
-# including API keys, configuration, and the session database.
-# Back up by tar-exporting the volume instead.

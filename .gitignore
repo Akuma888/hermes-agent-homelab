@@ -8,3 +8,12 @@ data/
 backups/
 *.tar
 *.tar.gz
+
+# Backups, keys and logs
+*.age
+*.partial
+*.sha256
+*.key
+*age-key*
+*.log
+!.env.example
