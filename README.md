@@ -2,7 +2,7 @@
 
 A self-hosted AI agent running 24/7 on repurposed hardware, built and documented as a platform-engineering exercise: containerized deployment, cost-capped inference, hardened messaging surface, and an honest build log including what broke.
 
-**Status:** Live since December 27, 2026. Telegram gateway verified end to end, web-search tooling verified, ~$0.01 inference spend across first test exchanges against a $10/month hard cap.
+**Status:** Build complete December 27, 2026; live since that morning. Local-model seat deferred pending a RAM-upgrade decision. Telegram gateway verified end to end, web-search tooling verified, ~$0.01 inference spend across first test exchanges against a $10/month hard cap.
 
 ## Architecture
 
