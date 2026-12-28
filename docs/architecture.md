@@ -50,10 +50,11 @@ flowchart TB
         vault["Vault folder"]
         backups["Local archives<br/>restricted folder"]
     end
+    cloud["Off-site encrypted archives<br/>cloud storage"]
     subgraph nas["Home NAS"]
         enc["Encrypted archives"]
     end
-    offline["Private key<br/>kept offline"]
+    offline["Private key<br/>kept off the host"]
 
     tg -- "allowlist" --> agent
     web -- "treated as data" --> agent
@@ -61,7 +62,9 @@ flowchart TB
     agent --- vol
     agent --- vault
     vol --> backups
+    backups -- "public key only" --> cloud
     backups -- "public key only" --> enc
+    offline -. "restore only" .-> cloud
     offline -. "restore only" .-> enc
 ```
 
@@ -72,6 +75,7 @@ flowchart TB
 | Agent to host | Container isolation and two mounts: the data volume and the vault |
 | Agent to model provider | API key with a hard monthly cap |
 | Host to NAS | Encryption before copying, and an account that can reach one folder |
+| Host to cloud storage | Encryption before copying, and a folder visible only to the owner |
 
 ## Storage
 

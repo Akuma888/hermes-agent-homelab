@@ -37,6 +37,8 @@ flowchart TB
         job["Daily backup task<br/>archive, verify, encrypt"]
     end
 
+    cloud[("Cloud storage, off-site<br/>age-encrypted, 7 days")]
+
     subgraph nas["Home NAS"]
         enc[("age-encrypted backups<br/>30 days")]
         notes["Synced vault copy"]
@@ -49,7 +51,8 @@ flowchart TB
     agent --- vol
     agent --- vault
     agent -. "manual only" .-> ollama
-    vol --> job --> enc
+    vol --> job --> cloud
+    job --> enc
     vault <-- "two-way sync" --> notes
 ```
 
@@ -62,7 +65,7 @@ The agent polls Telegram, so every connection it makes is outbound. Nothing is p
 | Chat from anywhere | Telegram bot, allowlisted to one user | Live chat and web-search tasks |
 | Durable agent state | Docker named volume | Container recreated and host rebooted; same data, databases passed integrity checks |
 | Notes as memory | Vault mounted into the container, two-way NAS sync | Agent-written note matched by SHA-256 on laptop and NAS |
-| Encrypted backups | Daily task, `age` encryption, least-privilege NAS account | First unattended run succeeded; full restore from the encrypted copy |
+| Encrypted backups | Daily task, `age` encryption, copies on the NAS and off-site | Full restores from both the NAS copy and the cloud copy |
 | Remote host access | Tailscale, unattended mode | Phone reached over home Wi-Fi and mobile data |
 | Cost control | Pay-as-you-go API key with a hard monthly cap | About $0.01 spent across the first verification tests |
 | Local inference | Ollama with a 4B model, fully on the GPU | Benchmarked, then rejected for production use on evidence |
@@ -77,8 +80,9 @@ The agent polls Telegram, so every connection it makes is outbound. Nothing is p
 | Standalone tool-call tests | 6 of 6 with thinking on; 11 of 12 with thinking off |
 | Restore from local archive | 620 files, 5 of 5 databases passed integrity checks |
 | Restore from encrypted NAS copy | 622 files, 6 of 6 databases passed integrity checks |
-| Backup schedule | Daily at 3:30 AM; about 21 MB per archive; agent paused for 2 to 7 seconds |
-| Retention | 30 days in both places; the newest is always kept |
+| Restore from encrypted off-site copy | 685 files, 7 of 7 databases passed integrity checks |
+| Backup schedule | Daily at 3:30 AM; about 22 MB per archive; agent paused for 2 to 7 seconds |
+| Retention | 30 days on the laptop and NAS, 7 days off-site; the newest is always kept |
 
 Small samples from one machine, recorded December 27 and 28, 2026.
 
@@ -99,9 +103,9 @@ Small samples from one machine, recorded December 27 and 28, 2026.
 - One allowlisted Telegram user, and no inbound ports or port-forwarding
 - Published port bound to `127.0.0.1` only; the agent's API server stays inside the container
 - Secrets entered by hand and kept in the data volume, never in this repository
-- Off-host backups encrypted; the private key is stored offline, not on the host
+- Off-host backups encrypted; the private key is kept off the host
 - NAS backup account limited to one folder over SMB, confirmed by testing that every other share refused it
-- Approval checks on for flagged commands; image, video and speech tools off; shared metrics off
+- Approval checks on for flagged commands; image and video tools off; shared metrics off
 
 Threat model, standing rules and known limits: [docs/security.md](docs/security.md).
 
@@ -135,7 +139,7 @@ Never run `docker compose down -v`. It deletes the volume holding the agent's ke
 ## Roadmap
 
 - [ ] RAM upgrade, then retest the local model with thinking on, starting with vault writes
-- [ ] Off-site copy of the encrypted backups
+- [x] Off-site copy of the encrypted backups, with a tested restore
 - [ ] Pin the container image by digest in Compose
 - [ ] Vault seeding with structured notes
 - [ ] Monitoring and alerting for failed backups and agent downtime
@@ -144,7 +148,7 @@ Never run `docker compose down -v`. It deletes the volume holding the agent's ke
 ## Resume bullets
 
 - Deployed a self-hosted AI agent with Docker Compose on repurposed hardware, using resource limits, loopback-only networking and named-volume storage chosen to avoid a known SQLite WAL corruption risk.
-- Built a daily backup pipeline in PowerShell with verification, `age` encryption, a least-privilege NAS account and 30-day retention; proved recovery by restoring 622 files and 6 databases from the encrypted copy.
+- Built a daily backup pipeline in PowerShell with verification, `age` encryption, a least-privilege NAS account and an off-site copy; proved recovery with full restores from both the NAS and off-site copies.
 - Benchmarked a 4B local model on an 8 GB GPU (57 tokens/s, 65,536-token context) and rejected it for production after testing exposed a false success report.
 - Limited an internet-connected agent's exposure with a single-user allowlist, no inbound ports, a hard API spend cap and private overlay networking.
 - Documented the threat model, tradeoffs, corrections and untested areas in a public repository.

@@ -9,31 +9,35 @@
 | Live data | Docker named volume | Container isolation |
 | Local archive | Restricted folder on the laptop | Folder permissions, checksum |
 | Second copy | Home NAS | `age` encryption, least-privilege account |
+| Off-site copy | Private cloud storage folder | `age` encryption, visible only to the owner |
 
-This is three copies on two devices. It doesn't meet the 3-2-1 rule yet, because no copy is off-site.
+This meets the 3-2-1 rule: at least three copies, on two kinds of storage, with one off-site. The cloud provider can see file names, sizes and dates, but not the contents.
 
 ## The daily job
 
-A scheduled task runs the [backup script](../scripts/backup-agent.example.ps1) at 3:30 AM:
+A scheduled task runs the backup script at 3:30 AM:
 
 1. Wait up to 10 minutes for Docker, in case the host has just started.
-2. Pause the agent, archive the volume from a read-only mount, then resume. The pause has lasted 2 to 7 seconds.
+2. Pause the agent, archive the volume from a read-only mount, then resume. The pause has lasted 2 to 7 seconds. Downloaded speech models are left out, because they can be fetched again.
 3. Read the whole archive back and confirm that key files are present.
 4. Save a SHA-256 checksum and a copy of the Compose file.
 5. Encrypt the archive with an `age` public key, copy it to the NAS, and compare hashes.
-6. Apply retention.
+6. Encrypt the archive again, copy it to the cloud storage folder, and wait for the provider to confirm the upload.
+7. Apply retention.
+
+The [published example script](../scripts/backup-agent.example.ps1) covers the local and NAS copies. It doesn't include the off-site step or the speech model exclusion.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Everything succeeded |
 | 1 | The local backup failed |
-| 2 | The local backup is good, but a NAS step failed |
+| 2 | The local backup is good, but a NAS or off-site step failed |
 
-**Failure handling:** a NAS problem never affects the local backup. I tested an unreachable NAS, a bad encryption key and a refused folder. Each failed cleanly and left nothing behind.
+**Failure handling:** a NAS or cloud problem never affects the local backup, and the two copies run independently. For the NAS, I tested an unreachable device, a bad encryption key and a refused folder. For the cloud copy, I tested the sync app not running, a missing folder, a bad key and an upload that was never confirmed. Each failed cleanly and left nothing behind.
 
 ## Retention
 
-- Archives are kept for 30 days in both places.
+- Archives are kept for 30 days on the laptop and NAS, and 7 days off-site to fit the storage quota.
 - The newest archive is always kept, even if it's older than that.
 - Old files are deleted only after a new backup has been verified.
 - Files whose names don't match the backup pattern are ignored.
@@ -45,14 +49,24 @@ A scheduled task runs the [backup script](../scripts/backup-agent.example.ps1) a
 |---|---|---|---|
 | Local archive | 620 | 5 of 5 | Identical to live |
 | Encrypted NAS copy | 622 | 6 of 6 | Identical to live |
+| Encrypted off-site copy | 685 | 7 of 7 | Identical to live |
 
-Both went into a temporary volume. I didn't start a second agent from them, because two instances would compete for the same bot.
+The off-site test used a file downloaded from the cloud provider, not the copy on the laptop. Each restore went into a temporary volume. I didn't start a second agent from them, because two instances would compete for the same bot.
 
-### What the restore test caught
+### What the restore tests caught
 
-The first attempt to decrypt the NAS copy failed: `no identity matched any of the recipients`. The key generator had been run more than once, so the saved private key didn't match the public key in the script. Every backup until then had looked successful. I derived the public key from the saved private key, made a new backup, and the restore passed.
+**A mismatched key.** The first attempt to decrypt the NAS copy failed: `no identity matched any of the recipients`. The key generator had been run more than once, so the saved private key didn't match the public key in the script. Every backup until then had looked successful. I derived the public key from the saved private key, made a new backup, and the restore passed.
 
 A backup job can report success for months while producing files nobody can open.
+
+**A missing key.** A day later, the off-site test couldn't start because I couldn't find the private key. The note I had saved held only the public one. The unencrypted local archives were unaffected, but no encrypted copy could be opened. I made a new key pair and changed the process:
+
+1. Save the private key in two separate places.
+2. Unlock a test file using each saved copy.
+3. Only then switch the backup job to the new public key.
+4. Run a real backup, then restore from it.
+
+Encrypted copies made before the change can't be opened, and will be removed as they age out. An encrypted backup is only as good as the saved key.
 
 ## Restore runbook
 

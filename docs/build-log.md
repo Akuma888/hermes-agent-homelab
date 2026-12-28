@@ -38,6 +38,10 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 - The first unattended backup succeeded, both locally and on the NAS.
 - Tested a local model, rejected it as primary and as a fallback, and restored the hosted model. See the [experiment](local-model-experiment.md).
 - Found the agent's API server running and corrected the record. See [security](security.md#correction-the-api-server-was-on).
+- Added an encrypted off-site copy, kept for 7 days.
+- Couldn't find the backup private key, so I made a new pair and tested both saved copies before switching to it. See [what the restore tests caught](backups-and-restore.md#what-the-restore-tests-caught).
+- Downloaded the off-site copy and restored it in full.
+- Archives grew from 21 MB to 89 MB after the agent downloaded a speech model. Left the model cache out, which brought them back to about 22 MB.
 
 ## Corrections
 
@@ -49,7 +53,9 @@ Brandon directed the build and approved each change. Planning, hands-on executio
 | Docker Desktop started at sign-in | The setting was off | Turned on, then proved with a reboot |
 | The agent could write to the vault | Its write restriction blocked the file tool, and it got around the block | Vault added to the allowed paths; restriction no longer treated as a boundary |
 | The encrypted backups could be opened | The saved private key didn't match the public key | New backup with the right key, then a passed restore |
+| The private key was safely saved | The saved note held only the public key | New key pair; each saved copy tested before use |
 | The API server was off | The image turns it on | Kept internal to the container and documented |
+| Speech features were off | Voice messages were transcribed and a spoken reply was generated, using outside services | Documentation corrected |
 | The host ran Windows 10 | It runs Windows 11 Home (build 26300) | Documentation corrected |
 | The local model had saved the note | It was in the wrong folder | No automatic fallback |
 
